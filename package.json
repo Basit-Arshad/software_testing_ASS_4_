@@ -1,0 +1,38 @@
+{
+  "name": "node-auth-app",
+  "version": "1.0.0",
+  "description": "Node.js Authentication Application with Login/Signup",
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "nodemon src/app.js",
+    "test": "mocha tests/**/*.test.js --reporter json > test-results.json 2>&1 || true && mocha tests/**/*.test.js --reporter spec",
+    "test:unit": "mocha tests/unit/**/*.test.js --reporter spec",
+    "test:integration": "mocha tests/integration/**/*.test.js --reporter spec",
+    "test:verbose": "mocha tests/**/*.test.js --reporter spec --bail",
+    "pretest": "echo 'Starting test suite...'",
+    "posttest": "echo 'Test suite completed'"
+  },
+  "keywords": [
+    "authentication",
+    "login",
+    "signup",
+    "nodejs",
+    "express"
+  ],
+  "author": "Student",
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "body-parser": "^1.20.2",
+    "express": "^4.18.2",
+    "express-session": "^1.17.3",
+    "pdfkit": "^0.18.0"
+  },
+  "devDependencies": {
+    "chai": "^4.3.7",
+    "mocha": "^10.2.0",
+    "nodemon": "^2.0.20",
+    "supertest": "^6.3.3"
+  }
+}
