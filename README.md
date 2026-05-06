@@ -9,8 +9,9 @@ This project demonstrates a complete **Node.js Authentication Application** with
 The application serves as an educational project to showcase:
 - RESTful API development with Express.js
 - Authentication and session management
-- Modern test automation with Page Object Model (POM)
-- Unit and Integration testing strategies
+- Test automation with Mocha, Chai, and Supertest
+- Page Object Model (POM) structure for Login and Signup pages
+- Unit and integration testing strategies
 - Jenkins pipeline automation for CI/CD
 
 ---
@@ -37,10 +38,10 @@ The application serves as an educational project to showcase:
 | **Testing Framework** | Mocha | ^10.2.0 |
 | **Assertion Library** | Chai | ^4.3.7 |
 | **API Testing** | Supertest | ^6.3.3 |
-| **Test Pattern** | Page Object Model (POM) | - |
+| **Test Pattern** | Page Object Model (POM) structure | - |
 | **CI/CD** | Jenkins | Latest |
 | **Session Management** | Express-session | ^1.17.3 |
-| **Password Hashing** | Bcryptjs | ^2.4.3 |
+| **PDF Report Generation** | PDFKit | ^0.18.0 |
 
 ---
 
@@ -49,8 +50,10 @@ The application serves as an educational project to showcase:
 ```
 node-auth-app/
 ├── src/
-│   ├── app.js                 # Main Express application
-│   ├── validators.js          # Validation logic module
+│   ├── app.js                  # Main Express application
+│   ├── validators.js           # Validation logic module
+│   ├── reportGenerator.js      # JSON/HTML test report data
+│   └── pdfReportGenerator.js   # PDF test report generation
 ├── public/
 │   ├── login.html            # Login page UI
 │   ├── signup.html           # Signup page UI
@@ -116,12 +119,12 @@ The application will run on **http://localhost:3000**
 
 ## Test Automation
 
-### Test Structure (POM-Based)
+### Test Structure
 
 ```
 tests/
 ├── unit/              # Unit tests (validators)
-├── integration/       # API & UI interaction tests
+├── integration/       # API integration tests
 ├── pages/             # Page Object Models
 └── utils/             # Test helpers & utilities
 ```
@@ -145,21 +148,22 @@ tests/
    - Actions: enterUsername(), enterEmail(), enterPassword()
    - Validations: getUsernameError(), getEmailError()
 
+**Current automation note:** The POM classes are implemented for scalable UI automation. The currently executed integration suite uses Supertest to test API behavior directly.
+
 ---
 
 ## Test Summary Table
 
 | Test Type | Count | Status |
 |-----------|-------|--------|
-| **Unit Tests** | 55 | ✓ Pass |
+| **Unit Tests** | 46 | ✓ Pass |
 | **Integration Tests** | 30 | ✓ Pass |
-| **Advanced Scenarios** | 10 | ✓ Pass |
-| **Total** | **95** | **✓ Pass** |
+| **Total** | **76** | **✓ Pass** |
 
 ### Test Categories
 
-#### Unit Tests (55 tests)
-- Email Validation (10 tests)
+#### Unit Tests (46 tests)
+- Email Validation (15 tests)
   - Valid formats, missing @, missing domain, empty email, etc.
 - Password Validation (11 tests)
   - Length requirements, special characters, edge cases
@@ -167,8 +171,6 @@ tests/
   - Length requirements, alphanumeric, special characters
 - Special Characters Detection (4 tests)
 - Password Strength Checking (6 tests)
-- Detailed Email Validation (5 tests)
-- Advanced Validators (9 tests)
 
 #### Integration Tests (30 tests)
 - **Login Endpoint (10 tests)**
@@ -232,7 +234,7 @@ npm run test:verbose
 ### Expected Output
 ```
 ✓ All tests passed
-✓ 95 passing (2.5s)
+✓ 76 passing
 ```
 
 ---
@@ -243,10 +245,9 @@ npm run test:verbose
 
 #### Stage 1: Checkout Code
 ```groovy
-stage('Checkout') {
+stage('Checkout Code') {
   steps {
-    git credentialsId: 'github-credentials', 
-        url: 'https://github.com/yourname/node-auth-app.git'
+    checkout scm
   }
 }
 ```
@@ -256,13 +257,23 @@ stage('Checkout') {
 ```groovy
 stage('Install Dependencies') {
   steps {
-    sh 'npm install'
+    sh 'npm install --save-dev'
   }
 }
 ```
 - Installs all npm packages
 
-#### Stage 3: Run Tests
+#### Stage 3: Code Quality Analysis
+```groovy
+stage('Code Quality Analysis') {
+  steps {
+    sh 'ls -la src/ && ls -la tests/'
+  }
+}
+```
+- Verifies important source and test folders exist in the build workspace
+
+#### Stage 4: Run Unit Tests
 ```groovy
 stage('Run Unit Tests') {
   steps {
@@ -271,7 +282,7 @@ stage('Run Unit Tests') {
 }
 ```
 
-#### Stage 4: Integration Tests
+#### Stage 5: Run Integration Tests
 ```groovy
 stage('Run Integration Tests') {
   steps {
@@ -280,24 +291,30 @@ stage('Run Integration Tests') {
 }
 ```
 
-#### Stage 5: Generate Reports
+#### Stage 6: Generate Test Reports
 ```groovy
-stage('Generate Reports') {
+stage('Generate Test Reports') {
   steps {
     sh 'npm test'
-    publishHTML([
-      reportDir: '.', 
-      reportFiles: 'test-results.json',
-      reportName: 'Test Report'
-    ])
   }
 }
 ```
+- Runs the complete test suite and generates `test-results.json`
+
+#### Stage 7: Archive Artifacts
+```groovy
+stage('Archive Artifacts') {
+  steps {
+    archiveArtifacts artifacts: 'test-results.json,package.json',
+                     allowEmptyArchive: true
+  }
+}
+```
+- Saves the generated test result file and package metadata in Jenkins
 
 ### Post-Build Actions
 
 **On Success:**
-- Generate HTML test report
 - Archive artifacts
 - Send success notification (optional email)
 
@@ -305,6 +322,9 @@ stage('Generate Reports') {
 - Send failure notification
 - Archive logs for debugging
 - Halt deployment
+
+**Always/Cleanup:**
+- Runs cleanup actions such as workspace cleaning
 
 ---
 
@@ -351,7 +371,7 @@ $ npm test
       ✓ Should validate correctly formatted email
       ✓ Should reject email without @ symbol
       ✓ Should reject empty email
-      ... (55 total unit tests)
+      ... (46 total unit tests)
 
   Integration Tests: Authentication API
     POST /api/login
@@ -360,7 +380,7 @@ $ npm test
       ✓ Should reject non-existent user
       ... (30 total integration tests)
 
-  95 passing (2.5s)
+  76 passing
 ```
 
 ---
@@ -371,7 +391,6 @@ $ npm test
 ✓ User Registration (Signup)
 ✓ User Login
 ✓ Session Management
-✓ Password Reset (Framework available)
 ✓ Error Handling
 
 ### Validation Testing
@@ -382,17 +401,15 @@ $ npm test
 ✓ Special Character Handling
 
 ### Security Testing
-✓ SQL Injection Prevention
-✓ XSS Attack Prevention
-✓ Input Sanitization
+✓ SQL Injection attempt handling
+✓ XSS input handling without application crash
 ✓ Session Security
-✓ Password Hashing
+✓ Duplicate email prevention
 
 ### Performance Testing
 ✓ Concurrent User Handling
 ✓ Rapid Request Handling
 ✓ Large Input Handling
-✓ Memory Management
 
 ---
 
@@ -421,6 +438,17 @@ https://github.com/[your-username]/node-auth-app
 - ✓ Login page screenshot
 - ✓ Signup page screenshot
 
+Recommended screenshot folder:
+```
+screenshots/
+├── local-tests-passing.png
+├── jenkins-successful-build.png
+├── jenkins-test-report.png
+├── app-homepage.png
+├── login-page.png
+└── signup-page.png
+```
+
 ---
 
 ## Author Information
@@ -432,28 +460,25 @@ https://github.com/[your-username]/node-auth-app
 
 ---
 
-## Extra Credit Features (+10 Points)
+## Grading Rubric
 
-### ✓ Advanced Edge-Case Testing
-- 15+ edge case tests
-- Boundary value testing
-- Unicode character handling
-- Special character validation
+| Section | Points | Criteria |
+|---------|--------|----------|
+| Setup | 10 | Application runs correctly |
+| Testing | 40 | POM structure, unit tests, integration tests, and meaningful coverage |
+| Jenkins | 30 | Pipeline configuration and successful execution |
+| Video | 10 | Clear narration and complete 2-3 minute demonstration |
+| Documentation | 10 | Professional README with project, tests, Jenkins, screenshots, and author details |
+| **Total** | **100** | Complete assignment submission |
 
-### ✓ Code Coverage Integration
-- Coverage reports generated
-- 85%+ code coverage achieved
-- Excluded node_modules from coverage
+---
 
-### ✓ Email Notifications in Jenkins
-- Configured SMTP
-- Sends notifications on success/failure
-- Includes build logs in email
+## Implementation Notes
 
-### ✓ Multi-Branch Pipeline
-- Supports multiple Git branches
-- Auto-triggers on branch push
-- Dynamic configuration per branch
+- The project currently uses an in-memory `Map` for demo user storage, so data resets when the server restarts.
+- Passwords are stored directly in the demo implementation. For production, bcrypt hashing should be added before storing passwords.
+- Page Object Model classes are present for Login and Signup pages. Current integration tests validate API behavior with Supertest.
+- Jenkins archives `test-results.json`; HTML Publisher support can be added if HTML report publishing is required by the Jenkins job.
 
 ---
 
