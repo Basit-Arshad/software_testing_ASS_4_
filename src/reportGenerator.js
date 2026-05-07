@@ -1,6 +1,4 @@
 // Test Report Generator
-const fs = require('fs');
-const path = require('path');
 
 const generateTestReport = () => {
   const reportData = {
@@ -90,12 +88,12 @@ const generateTestReport = () => {
     ],
     features: [
       'User Registration with Email & Password Validation',
-      'Secure Login with Session Management',
+      'Login with Session Management',
       'Password Strength Checker',
-      'Real-time Form Validation',
-      'SQL Injection Prevention',
-      'XSS Attack Prevention',
-      'Unicode Character Support',
+      'Required Field and Format Validation',
+      'SQL Injection Attempt Handling',
+      'XSS Input Handling Without Application Crash',
+      'Unicode Character Input Handling',
       'Concurrent Operation Handling'
     ],
     environment: {
